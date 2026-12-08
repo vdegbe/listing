@@ -18,3 +18,7 @@ if (p) {
   console.log("Fichier réel:", r.total, r.details[0]);
   assert.strictEqual(r.total, 21);
 }
+// Noms affichés
+const t = analyzeSheet([["Gardien"],["Zoé Roy"],["Ali Ba"],["zoé roy"]]);
+assert.deepStrictEqual(t.details[0].names.map(x => [x.name, x.count]), [["Ali Ba",1],["Zoé Roy",2]]);
+console.log("Noms OK");

@@ -3,38 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Listing – Total des gardiens</title>
+<title>Listing – Gardiens</title>
 <style>
-  :root { font-family: system-ui, sans-serif; color: #1a1a1a; }
-  body { max-width: 720px; margin: 40px auto; padding: 0 16px; }
-  h1 { font-size: 1.5rem; }
-  #drop { border: 2px dashed #888; border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; }
-  #drop.over { background: #eef4ff; border-color: #2563eb; }
-  #total { font-size: 4rem; font-weight: 700; margin: 24px 0 4px; }
-  .sheet { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0; }
-  .muted { color: #666; font-size: .9rem; }
-  select { margin-left: 8px; }
+  :root { --bg:#f4f6fb; --card:#fff; --text:#1b2333; --muted:#6b7385; --accent:#2563eb; --line:#e3e7f0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1420; --card:#181f2f; --text:#e8ecf5; --muted:#98a1b5; --accent:#6ea0ff; --line:#2a3348; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:28px 16px 8px; text-align:center; }
+  header h1 { margin:0; font-size:1.6rem; }
+  header p { margin:6px 0 0; color:var(--muted); }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  #drop { border:2px dashed var(--line); text-align:center; cursor:pointer; padding:36px 20px; transition:.15s; }
+  #drop:hover, #drop.over { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  #drop strong { color:var(--accent); }
+  .hero { text-align:center; }
+  .hero .label { color:var(--muted); font-size:.95rem; }
+  #total { font-size:4.5rem; font-weight:800; line-height:1.1; color:var(--accent); }
+  #fname { color:var(--muted); font-size:.85rem; margin-bottom:4px; word-break:break-all; }
+  .sheethead { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .sheethead h2 { margin:0; font-size:1.1rem; }
+  .badge { background:var(--accent); color:#fff; border-radius:999px; padding:2px 12px; font-weight:700; }
+  .muted { color:var(--muted); font-size:.88rem; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; }
+  input[type=search], select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); font:inherit; }
+  input[type=search] { flex:1; min-width:160px; }
+  button { padding:8px 14px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  ul.names { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; }
+  ul.names li { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; }
+  ul.names li .n { white-space:nowrap; color:var(--muted); font-size:.85rem; }
+  ul.names li .idx { color:var(--muted); margin-right:8px; font-size:.85rem; }
 </style>
 </head>
 <body>
-<h1>Total des gardiens</h1>
-<div id="drop">Glisse un fichier Excel ici ou clique pour le choisir<input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden></div>
-<div id="result" hidden>
-  <div class="muted" id="fname"></div>
-  <div id="total">0</div>
-  <div class="muted">gardiens au total</div>
-  <div id="sheets"></div>
-</div>
+<header>
+  <h1>Total des gardiens</h1>
+  <p>Glisse un fichier Excel pour obtenir le nombre et la liste des gardiens</p>
+</header>
+<main>
+  <label class="card" id="drop">
+    <div><strong>Choisir un fichier</strong> ou le déposer ici</div>
+    <div class="muted">.xlsx, .xls, .csv – traité dans ton navigateur, rien n'est envoyé</div>
+    <input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>
+  </label>
+  <section id="result" hidden>
+    <div class="card hero">
+      <div id="fname"></div>
+      <div id="total">0</div>
+      <div class="label">gardiens au total</div>
+    </div>
+    <div id="sheets"></div>
+  </section>
+</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="gardiens.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const drop = $("drop"), input = $("file");
-drop.onclick = () => input.click();
 input.onchange = e => e.target.files[0] && load(e.target.files[0]);
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && load(e.dataTransfer.files[0]); };
+
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.forEach(k => n.append(k));
+  return n;
+};
 
 let state = [];
 async function load(file) {
@@ -42,28 +79,64 @@ async function load(file) {
   state = wb.SheetNames.map(name => {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true });
     const a = analyzeSheet(rows);
-    return { name, rows, a, chosen: 0, value: a.total };
+    return { name, a, chosen: 0, filter: "" };
   });
   $("fname").textContent = file.name;
   render();
 }
+
+const cur = s => (s.a.method === "colonne" ? s.a.details[s.chosen] : null);
+const value = s => (cur(s) ? cur(s).n : s.a.total);
+
 function render() {
   const box = $("sheets"); box.innerHTML = "";
-  state.forEach((s, si) => {
-    const div = document.createElement("div"); div.className = "sheet";
-    let html = `<b>${s.name}</b> : <span>${s.value}</span>`;
-    if (s.a.method === "colonne") {
-      const opts = s.a.details.map((d, i) => `<option value="${i}" ${i === s.chosen ? "selected" : ""}>${d.label} (${d.mode}${d.mentions ? ", " + d.mentions + " mentions" : ""})</option>`).join("");
-      html += `<div class="muted">Colonne :<select data-i="${si}">${opts}</select></div>`;
+  state.forEach(s => {
+    const d = cur(s);
+    const card = el("div", { className: "card" });
+    card.append(el("div", { className: "sheethead" },
+      el("h2", { textContent: s.name }),
+      el("span", { className: "badge", textContent: value(s) + " gardien" + (value(s) > 1 ? "s" : "") })));
+
+    if (!d) {
+      card.append(el("div", { className: "muted", textContent: "Aucune colonne « gardien » trouvée : comptage des lignes contenant ce mot." }));
     } else {
-      html += `<div class="muted">Aucune colonne « gardien » trouvée : lignes contenant le mot « gardien ».</div>`;
+      const tools = el("div", { className: "tools" });
+      if (s.a.details.length > 1) {
+        const sel = el("select");
+        s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label, selected: i === s.chosen })));
+        sel.onchange = () => { s.chosen = +sel.value; render(); };
+        tools.append(sel);
+      }
+      if (d.names) {
+        const q = el("input", { type: "search", placeholder: "Rechercher un nom…", value: s.filter });
+        const list = el("ul", { className: "names" });
+        const draw = () => {
+          list.innerHTML = "";
+          const f = q.value.trim().toLowerCase();
+          d.names.forEach((p, i) => {
+            if (f && !p.name.toLowerCase().includes(f)) return;
+            list.append(el("li", {},
+              el("span", {}, el("span", { className: "idx", textContent: i + 1 }), p.name),
+              el("span", { className: "n", textContent: p.count + " adresse" + (p.count > 1 ? "s" : "") })));
+          });
+        };
+        q.oninput = () => { s.filter = q.value; draw(); };
+        const copy = el("button", { textContent: "Copier la liste" });
+        copy.onclick = async () => {
+          await navigator.clipboard.writeText(d.names.map(p => p.name).join("\n"));
+          copy.textContent = "Copié ✓"; setTimeout(() => copy.textContent = "Copier la liste", 1500);
+        };
+        tools.append(q, copy);
+        card.append(tools, list,
+          el("div", { className: "muted", style: "margin-top:10px", textContent: `Colonne « ${d.label} » : ${d.mentions} mentions pour ${d.n} gardiens distincts.` }));
+        draw();
+      } else {
+        card.append(tools, el("div", { className: "muted", textContent: `Colonne « ${d.label} » : somme des valeurs numériques.` }));
+      }
     }
-    div.innerHTML = html; box.appendChild(div);
+    box.append(card);
   });
-  box.querySelectorAll("select").forEach(sel => sel.onchange = e => {
-    const s = state[+e.target.dataset.i]; s.chosen = +e.target.value; s.value = s.a.details[s.chosen].n; render();
-  });
-  $("total").textContent = state.reduce((t, s) => t + s.value, 0);
+  $("total").textContent = state.reduce((t, s) => t + value(s), 0);
   $("result").hidden = false;
 }
 </script>

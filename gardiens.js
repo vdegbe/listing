@@ -19,8 +19,14 @@ function countColumn(rows, headerRow, col) {
   const numeric = vals.length > 0 && vals.every(v => typeof v === "number" || /^\d+([.,]\d+)?$/.test(String(v).trim()));
   if (numeric) return { n: vals.reduce((s, v) => s + Number(String(v).replace(",", ".")), 0), mode: "somme" };
   // Texte : un même gardien apparaît sur plusieurs adresses -> on compte les noms distincts.
-  const uniq = new Set(vals.map(v => norm(v).replace(/\s+/g, " ")));
-  return { n: uniq.size, mentions: vals.length, mode: "noms distincts" };
+  const seen = new Map();
+  vals.forEach(v => {
+    const key = norm(v).replace(/\s+/g, " ");
+    const e = seen.get(key) || { name: String(v).trim().replace(/\s+/g, " "), count: 0 };
+    e.count++; seen.set(key, e);
+  });
+  const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  return { n: names.length, mentions: vals.length, mode: "noms distincts", names };
 }
 
 // Repli : lignes contenant le mot "gardien" dans une cellule.
