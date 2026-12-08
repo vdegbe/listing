@@ -13,20 +13,33 @@ function findColumns(rows) {
   return null;
 }
 
-// Compte pour une colonne : .
+// Colonne téléphone éventuelle (en-tête contenant tel / phone / mobile).
+function findPhoneCol(rows, headerRow) {
+  const h = rows[headerRow] || [];
+  const i = h.findIndex(c => /(^|\W)(tel|telephone|phone|mobile|portable)/.test(norm(c)));
+  return i >= 0 ? i : -1;
+}
+
+// Compte pour une colonne : somme si la colonne est numérique, sinon noms distincts.
 function countColumn(rows, headerRow, col) {
-  const vals = rows.slice(headerRow + 1).map(r => (r || [])[col]).filter(v => norm(v) !== "");
+  const body = rows.slice(headerRow + 1);
+  const vals = body.map(r => (r || [])[col]).filter(v => norm(v) !== "");
   const numeric = vals.length > 0 && vals.every(v => typeof v === "number" || /^\d+([.,]\d+)?$/.test(String(v).trim()));
   if (numeric) return { n: vals.reduce((s, v) => s + Number(String(v).replace(",", ".")), 0), mode: "somme" };
   // Texte : un même gardien apparaît sur plusieurs adresses -> on compte les noms distincts.
+  const phoneCol = findPhoneCol(rows, headerRow);
   const seen = new Map();
-  vals.forEach(v => {
+  body.forEach(r => {
+    const v = (r || [])[col];
+    if (norm(v) === "") return;
     const key = norm(v).replace(/\s+/g, " ");
-    const e = seen.get(key) || { name: String(v).trim().replace(/\s+/g, " "), count: 0 };
-    e.count++; seen.set(key, e);
+    const e = seen.get(key) || { name: String(v).trim().replace(/\s+/g, " "), count: 0, phone: "" };
+    e.count++;
+    if (!e.phone && phoneCol >= 0 && norm(r[phoneCol])) e.phone = String(r[phoneCol]).trim();
+    seen.set(key, e);
   });
   const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  return { n: names.length, mentions: vals.length, mode: "noms distincts", names };
+  return { n: names.length, mentions: vals.length, mode: "noms distincts", names, hasPhone: phoneCol >= 0 };
 }
 
 // Repli : lignes contenant le mot "gardien" dans une cellule.

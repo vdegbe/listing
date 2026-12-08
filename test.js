@@ -22,3 +22,8 @@ if (p) {
 const t = analyzeSheet([["Gardien"],["Zoé Roy"],["Ali Ba"],["zoé roy"]]);
 assert.deepStrictEqual(t.details[0].names.map(x => [x.name, x.count]), [["Ali Ba",1],["Zoé Roy",2]]);
 console.log("Noms OK");
+// Téléphone associé
+const tp = analyzeSheet([["Adresse","Gardiens","N° téléphone"],["a","Zoé","06 01"],["b","Zoé",""],["c","Ali","06 02"]]);
+assert.strictEqual(tp.details[0].names.find(x => x.name === "Zoé").phone, "06 01");
+assert.strictEqual(tp.details[0].hasPhone, true);
+console.log("Tel OK");

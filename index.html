@@ -5,57 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Listing – Gardiens</title>
 <style>
-  :root { --bg:#f4f6fb; --card:#fff; --text:#1b2333; --muted:#6b7385; --accent:#2563eb; --line:#e3e7f0; }
+  :root { --bg:#f3f5f9; --card:#fff; --text:#18202f; --muted:#657089; --accent:#1d4ed8; --soft:#e8effd; --line:#e2e7f0; --head:#0f172a; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f1420; --card:#181f2f; --text:#e8ecf5; --muted:#98a1b5; --accent:#6ea0ff; --line:#2a3348; }
+    :root { --bg:#0d1220; --card:#161d2e; --text:#e7ebf4; --muted:#95a0b8; --accent:#7ba6ff; --soft:#1d2a47; --line:#27314a; --head:#070b15; }
   }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  header { padding:28px 16px 8px; text-align:center; }
-  header h1 { margin:0; font-size:1.6rem; }
-  header p { margin:6px 0 0; color:var(--muted); }
-  main { max-width:860px; margin:0 auto; padding:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
-  #drop { border:2px dashed var(--line); text-align:center; cursor:pointer; padding:36px 20px; transition:.15s; }
-  #drop:hover, #drop.over { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .topbar { background:var(--head); color:#fff; padding:18px 24px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1 { margin:0; font-size:1.25rem; letter-spacing:.2px; }
+  .topbar span { color:#9fb0cf; font-size:.9rem; }
+  main { max-width:1000px; margin:0 auto; padding:20px 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+  #drop { display:block; border:2px dashed var(--line); text-align:center; cursor:pointer; padding:30px 20px; margin-bottom:20px; transition:.15s; }
+  #drop:hover, #drop.over { border-color:var(--accent); background:var(--soft); }
   #drop strong { color:var(--accent); }
-  .hero { text-align:center; }
-  .hero .label { color:var(--muted); font-size:.95rem; }
-  #total { font-size:4.5rem; font-weight:800; line-height:1.1; color:var(--accent); }
-  #fname { color:var(--muted); font-size:.85rem; margin-bottom:4px; word-break:break-all; }
-  .sheethead { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
-  .sheethead h2 { margin:0; font-size:1.1rem; }
-  .badge { background:var(--accent); color:#fff; border-radius:999px; padding:2px 12px; font-weight:700; }
   .muted { color:var(--muted); font-size:.88rem; }
-  .tools { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; }
-  input[type=search], select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); font:inherit; }
-  input[type=search] { flex:1; min-width:160px; }
-  button { padding:8px 14px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
-  ul.names { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; }
-  ul.names li { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; }
-  ul.names li .n { white-space:nowrap; color:var(--muted); font-size:.85rem; }
-  ul.names li .idx { color:var(--muted); margin-right:8px; font-size:.85rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:20px; }
+  .kpi { padding:18px 20px; }
+  .kpi .v { font-size:2.4rem; font-weight:800; line-height:1.1; }
+  .kpi.main { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .kpi.main .muted { color:#dbe6ff; }
+  .kpi .muted { text-transform:uppercase; letter-spacing:.6px; font-size:.75rem; font-weight:600; }
+  section.sheet { margin-bottom:20px; overflow:hidden; }
+  .sheethead { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line); }
+  .sheethead h2 { margin:0; font-size:1.05rem; }
+  .sheethead small { color:var(--muted); display:block; font-weight:400; font-size:.82rem; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; padding:12px 20px; background:var(--soft); }
+  input[type=search], select { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); font:inherit; }
+  input[type=search] { flex:1; min-width:180px; }
+  button { padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:11px 20px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:.74rem; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); background:var(--card); cursor:pointer; user-select:none; position:sticky; top:0; }
+  th:hover { color:var(--accent); }
+  td.num, th.num { text-align:right; width:70px; color:var(--muted); }
+  td.cnt { text-align:center; }
+  .pill { display:inline-block; min-width:28px; padding:1px 10px; border-radius:999px; background:var(--soft); color:var(--accent); font-weight:700; text-align:center; }
+  tbody tr:hover { background:var(--soft); }
+  tbody tr:last-child td { border-bottom:0; }
+  .empty { padding:24px 20px; color:var(--muted); }
+  footer.note { padding:12px 20px; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
+  @media print { .topbar, #drop, .tools { display:none; } body { background:#fff; } .card { box-shadow:none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Total des gardiens</h1>
-  <p>Glisse un fichier Excel pour obtenir le nombre et la liste des gardiens</p>
-</header>
+<div class="topbar"><h1>Listing des gardiens</h1><span>Import Excel · traitement local dans le navigateur</span></div>
 <main>
   <label class="card" id="drop">
-    <div><strong>Choisir un fichier</strong> ou le déposer ici</div>
-    <div class="muted">.xlsx, .xls, .csv – traité dans ton navigateur, rien n'est envoyé</div>
+    <div><strong>Choisir un fichier Excel</strong> ou le déposer ici</div>
+    <div class="muted">.xlsx · .xls · .csv — le fichier peut changer à chaque fois</div>
     <input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>
   </label>
-  <section id="result" hidden>
-    <div class="card hero">
-      <div id="fname"></div>
-      <div id="total">0</div>
-      <div class="label">gardiens au total</div>
-    </div>
+  <div id="result" hidden>
+    <div class="kpis" id="kpis"></div>
     <div id="sheets"></div>
-  </section>
+  </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="gardiens.js"></script>
@@ -67,76 +73,82 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && load(e.dataTransfer.files[0]); };
 
-const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
-  kids.forEach(k => n.append(k));
-  return n;
-};
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach(k => n.append(k)); return n; };
+const plural = (n, w) => n + " " + w + (n > 1 ? "s" : "");
 
-let state = [];
+let state = [], fileName = "";
 async function load(file) {
   const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  fileName = file.name;
   state = wb.SheetNames.map(name => {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true });
-    const a = analyzeSheet(rows);
-    return { name, a, chosen: 0, filter: "" };
+    return { name, a: analyzeSheet(rows), chosen: 0, filter: "", sort: { key: "name", dir: 1 } };
   });
-  $("fname").textContent = file.name;
   render();
 }
-
 const cur = s => (s.a.method === "colonne" ? s.a.details[s.chosen] : null);
 const value = s => (cur(s) ? cur(s).n : s.a.total);
 
-function render() {
-  const box = $("sheets"); box.innerHTML = "";
-  state.forEach(s => {
-    const d = cur(s);
-    const card = el("div", { className: "card" });
-    card.append(el("div", { className: "sheethead" },
-      el("h2", { textContent: s.name }),
-      el("span", { className: "badge", textContent: value(s) + " gardien" + (value(s) > 1 ? "s" : "") })));
+function kpi(v, label, main) { return el("div", { className: "card kpi" + (main ? " main" : "") }, el("div", { className: "v", textContent: v }), el("div", { className: "muted", textContent: label })); }
 
-    if (!d) {
-      card.append(el("div", { className: "muted", textContent: "Aucune colonne « gardien » trouvée : comptage des lignes contenant ce mot." }));
-    } else {
-      const tools = el("div", { className: "tools" });
-      if (s.a.details.length > 1) {
-        const sel = el("select");
-        s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label, selected: i === s.chosen })));
-        sel.onchange = () => { s.chosen = +sel.value; render(); };
-        tools.append(sel);
-      }
-      if (d.names) {
-        const q = el("input", { type: "search", placeholder: "Rechercher un nom…", value: s.filter });
-        const list = el("ul", { className: "names" });
-        const draw = () => {
-          list.innerHTML = "";
-          const f = q.value.trim().toLowerCase();
-          d.names.forEach((p, i) => {
-            if (f && !p.name.toLowerCase().includes(f)) return;
-            list.append(el("li", {},
-              el("span", {}, el("span", { className: "idx", textContent: i + 1 }), p.name),
-              el("span", { className: "n", textContent: p.count + " adresse" + (p.count > 1 ? "s" : "") })));
-          });
-        };
-        q.oninput = () => { s.filter = q.value; draw(); };
-        const copy = el("button", { textContent: "Copier la liste" });
-        copy.onclick = async () => {
-          await navigator.clipboard.writeText(d.names.map(p => p.name).join("\n"));
-          copy.textContent = "Copié ✓"; setTimeout(() => copy.textContent = "Copier la liste", 1500);
-        };
-        tools.append(q, copy);
-        card.append(tools, list,
-          el("div", { className: "muted", style: "margin-top:10px", textContent: `Colonne « ${d.label} » : ${d.mentions} mentions pour ${d.n} gardiens distincts.` }));
-        draw();
-      } else {
-        card.append(tools, el("div", { className: "muted", textContent: `Colonne « ${d.label} » : somme des valeurs numériques.` }));
-      }
-    }
-    box.append(card);
-  });
-  $("total").textContent = state.reduce((t, s) => t + value(s), 0);
+function toCsv(s, d) {
+  const q = x => '"' + String(x).replace(/"/g, '""') + '"';
+  const head = ["N°", "Gardien"].concat(d.hasPhone ? ["Téléphone"] : [], ["Mentions"]);
+  const lines = [head.map(q).join(";")].concat(d.names.map((p, i) => [i + 1, p.name].concat(d.hasPhone ? [p.phone] : [], [p.count]).map(q).join(";")));
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: "gardiens-" + s.name + ".csv" }); a.click(); URL.revokeObjectURL(a.href);
+}
+
+function sheetCard(s) {
+  const d = cur(s);
+  const card = el("section", { className: "card sheet" });
+  card.append(el("div", { className: "sheethead" },
+    el("h2", {}, "Feuille « " + s.name + " »", el("small", { textContent: d ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` : "Aucune colonne « gardien » : lignes contenant ce mot" })),
+    el("span", { className: "pill", textContent: plural(value(s), "gardien") })));
+  if (!d || !d.names) { if (!d) card.append(el("div", { className: "empty", textContent: "Pas de liste de noms disponible pour cette feuille." })); return card; }
+
+  const tools = el("div", { className: "tools" });
+  if (s.a.details.length > 1) {
+    const sel = el("select"); s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label, selected: i === s.chosen })));
+    sel.onchange = () => { s.chosen = +sel.value; render(); }; tools.append(sel);
+  }
+  const q = el("input", { type: "search", placeholder: "Rechercher un gardien…", value: s.filter });
+  const csv = el("button", { textContent: "Exporter CSV" }); csv.onclick = () => toCsv(s, d);
+  const cp = el("button", { textContent: "Copier les noms" });
+  cp.onclick = async () => { await navigator.clipboard.writeText(d.names.map(p => p.name).join("\n")); cp.textContent = "Copié ✓"; setTimeout(() => cp.textContent = "Copier les noms", 1500); };
+  const pr = el("button", { textContent: "Imprimer" }); pr.onclick = () => window.print();
+  tools.append(q, cp, csv, pr);
+
+  const cols = [{ k: "name", t: "Gardien" }].concat(d.hasPhone ? [{ k: "phone", t: "Téléphone" }] : [], [{ k: "count", t: "Mentions", c: "cnt" }]);
+  const thead = el("tr", {}, el("th", { className: "num", textContent: "N°" }));
+  const tbody = el("tbody");
+  const draw = () => {
+    const f = q.value.trim().toLowerCase(), { key, dir } = s.sort;
+    const rows = d.names.filter(p => !f || p.name.toLowerCase().includes(f) || (p.phone || "").includes(f))
+      .sort((a, b) => (typeof a[key] === "number" ? a[key] - b[key] : String(a[key]).localeCompare(String(b[key]), "fr")) * dir);
+    tbody.innerHTML = "";
+    rows.forEach((p, i) => { const tr = el("tr", {}, el("td", { className: "num", textContent: i + 1 }));
+      cols.forEach(c => tr.append(c.k === "count" ? el("td", { className: "cnt" }, el("span", { className: "pill", textContent: p.count })) : el("td", { textContent: p[c.k] || "—" })));
+      tbody.append(tr); });
+    if (!rows.length) tbody.append(el("tr", {}, el("td", { colSpan: cols.length + 1, className: "empty", textContent: "Aucun résultat" })));
+  };
+  cols.forEach(c => { const th = el("th", { textContent: c.t + " ↕", className: c.c || "" }); th.onclick = () => { s.sort = { key: c.k, dir: s.sort.key === c.k ? -s.sort.dir : 1 }; draw(); }; thead.append(th); });
+  q.oninput = () => { s.filter = q.value; draw(); };
+  draw();
+  card.append(tools, el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, thead), tbody)),
+    el("footer", { className: "note", textContent: "Un gardien présent sur plusieurs adresses n'est compté qu'une seule fois." }));
+  return card;
+}
+
+function render() {
+  const total = state.reduce((t, s) => t + value(s), 0);
+  const mentions = state.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
+  const k = $("kpis"); k.innerHTML = "";
+  k.append(kpi(total, "Gardiens au total", true));
+  if (mentions) k.append(kpi(mentions, "Mentions au total"));
+  k.append(kpi(state.length, "Feuille" + (state.length > 1 ? "s" : "") + " analysée" + (state.length > 1 ? "s" : "")), kpi(fileName.length > 24 ? fileName.slice(0, 22) + "…" : fileName, "Fichier"));
+  k.lastChild.querySelector(".v").style.fontSize = "1rem"; k.lastChild.querySelector(".v").style.wordBreak = "break-all";
+  const box = $("sheets"); box.innerHTML = ""; state.forEach(s => box.append(sheetCard(s)));
   $("result").hidden = false;
 }
 </script>
