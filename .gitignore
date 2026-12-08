@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 ~$*.xlsx
+data/*
+!data/.gitkeep
+*.xlsx
+*.xls
