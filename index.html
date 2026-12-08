@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listing – Total des gardiens</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #1a1a1a; }
+  body { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 1.5rem; }
+  #drop { border: 2px dashed #888; border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; }
+  #drop.over { background: #eef4ff; border-color: #2563eb; }
+  #total { font-size: 4rem; font-weight: 700; margin: 24px 0 4px; }
+  .sheet { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0; }
+  .muted { color: #666; font-size: .9rem; }
+  select { margin-left: 8px; }
+</style>
+</head>
+<body>
+<h1>Total des gardiens</h1>
+<div id="drop">Glisse un fichier Excel ici ou clique pour le choisir<input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden></div>
+<div id="result" hidden>
+  <div class="muted" id="fname"></div>
+  <div id="total">0</div>
+  <div class="muted">gardiens au total</div>
+  <div id="sheets"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="gardiens.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const drop = $("drop"), input = $("file");
+drop.onclick = () => input.click();
+input.onchange = e => e.target.files[0] && load(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && load(e.dataTransfer.files[0]); };
+
+let state = [];
+async function load(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  state = wb.SheetNames.map(name => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true });
+    const a = analyzeSheet(rows);
+    return { name, rows, a, chosen: 0, value: a.total };
+  });
+  $("fname").textContent = file.name;
+  render();
+}
+function render() {
+  const box = $("sheets"); box.innerHTML = "";
+  state.forEach((s, si) => {
+    const div = document.createElement("div"); div.className = "sheet";
+    let html = `<b>${s.name}</b> : <span>${s.value}</span>`;
+    if (s.a.method === "colonne") {
+      const opts = s.a.details.map((d, i) => `<option value="${i}" ${i === s.chosen ? "selected" : ""}>${d.label} (${d.mode})</option>`).join("");
+      html += `<div class="muted">Colonne :<select data-i="${si}">${opts}</select></div>`;
+    } else {
+      html += `<div class="muted">Aucune colonne « gardien » trouvée : lignes contenant le mot « gardien ».</div>`;
+    }
+    div.innerHTML = html; box.appendChild(div);
+  });
+  box.querySelectorAll("select").forEach(sel => sel.onchange = e => {
+    const s = state[+e.target.dataset.i]; s.chosen = +e.target.value; s.value = s.a.details[s.chosen].n; render();
+  });
+  $("total").textContent = state.reduce((t, s) => t + s.value, 0);
+  $("result").hidden = false;
+}
+</script>
+</body>
+</html>

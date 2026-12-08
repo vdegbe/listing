@@ -1,10 +1,14 @@
 # listing
 
-Compte le nombre total de gardiens dans un fichier Excel.
+Page web pour obtenir le **nombre total de gardiens** d'un fichier Excel (le fichier change à chaque fois).
 
 ## Utilisation
-```
-pip install -r requirements.txt
-python count_gardiens.py data/mon_fichier.xlsx
-```
-Le script analyse toutes les feuilles et affiche le détail par feuille puis le total.
+Ouvrir `index.html` (ou la version en ligne) puis glisser un fichier `.xlsx`.
+Le traitement se fait dans le navigateur : aucune donnée n'est envoyée.
+
+## Fonctionnement
+Pour chaque feuille :
+1. repère la colonne dont l'en-tête contient « gardien » (accents/majuscules ignorés) ;
+   somme si la colonne est numérique, sinon nombre de lignes non vides ;
+2. sinon, compte les lignes où le mot « gardien » apparaît.
+Si plusieurs colonnes correspondent, un menu permet de choisir. Le total additionne toutes les feuilles.
