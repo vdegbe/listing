@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Listing – Gardiens</title>
+<title>Listing – Gardiens et régisseurs</title>
 <style>
   :root { --bg:#f3f5f9; --card:#fff; --text:#18202f; --muted:#657089; --accent:#1d4ed8; --soft:#e8effd; --line:#e2e7f0; --head:#0f172a; }
   @media (prefers-color-scheme: dark) {
@@ -51,7 +51,7 @@
 </style>
 </head>
 <body>
-<div class="topbar"><h1>Listing des gardiens</h1><span>Import Excel · traitement local dans le navigateur</span></div>
+<div class="topbar"><h1>Listing gardiens &amp; régisseurs</h1><span>Import Excel · traitement local dans le navigateur</span></div>
 <main>
   <label class="card" id="drop">
     <div><strong>Choisir un fichier Excel</strong> ou le déposer ici</div>
@@ -91,20 +91,36 @@ const value = s => (cur(s) ? cur(s).n : s.a.total);
 
 function kpi(v, label, main) { return el("div", { className: "card kpi" + (main ? " main" : "") }, el("div", { className: "v", textContent: v }), el("div", { className: "muted", textContent: label })); }
 
+const nounOf = d => (d && d.kind === "regisseur" ? "régisseur" : "gardien");
+const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+const visible = () => state.filter(s => cur(s) || value(s) > 0);
+
+function columnsOf(d) {
+  const cols = [{ k: "name", t: cap(nounOf(d)) }];
+  if (d.hasPhone) cols.push({ k: "phone", t: "Téléphone" });
+  if (d.hasEmail) cols.push({ k: "email", t: "E-mail" });
+  cols.push({ k: "count", t: "Mentions", c: "cnt" });
+  return cols;
+}
+
 function toCsv(s, d) {
-  const q = x => '"' + String(x).replace(/"/g, '""') + '"';
-  const head = ["N°", "Gardien"].concat(d.hasPhone ? ["Téléphone"] : [], ["Mentions"]);
-  const lines = [head.map(q).join(";")].concat(d.names.map((p, i) => [i + 1, p.name].concat(d.hasPhone ? [p.phone] : [], [p.count]).map(q).join(";")));
+  const cols = columnsOf(d);
+  const q = x => { x = String(x == null ? "" : x); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+  const lines = [["N°"].concat(cols.map(c => c.t)).map(q).join(";")]
+    .concat(d.names.map((p, i) => [i + 1].concat(cols.map(c => p[c.k])).map(q).join(";")));
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = el("a", { href: URL.createObjectURL(blob), download: "gardiens-" + s.name + ".csv" }); a.click(); URL.revokeObjectURL(a.href);
+  const a = el("a", { href: URL.createObjectURL(blob), download: "listing-" + s.name + ".csv" }); a.click(); URL.revokeObjectURL(a.href);
 }
 
 function sheetCard(s) {
-  const d = cur(s);
+  const d = cur(s), noun = nounOf(d);
   const card = el("section", { className: "card sheet" });
+  const sub = d
+    ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` + (d.vacants ? ` · ${plural(d.vacants, "poste vacant")} (non compté)` : "")
+    : "Aucune colonne repérée : lignes contenant « gardien » ou « régisseur »";
   card.append(el("div", { className: "sheethead" },
-    el("h2", {}, "Feuille « " + s.name + " »", el("small", { textContent: d ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` : "Aucune colonne « gardien » : lignes contenant ce mot" })),
-    el("span", { className: "pill", textContent: plural(value(s), "gardien") })));
+    el("h2", {}, "Feuille « " + s.name + " »", el("small", { textContent: sub })),
+    el("span", { className: "pill", textContent: plural(value(s), noun) })));
   if (!d || !d.names) { if (!d) card.append(el("div", { className: "empty", textContent: "Pas de liste de noms disponible pour cette feuille." })); return card; }
 
   const tools = el("div", { className: "tools" });
@@ -112,20 +128,20 @@ function sheetCard(s) {
     const sel = el("select"); s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label, selected: i === s.chosen })));
     sel.onchange = () => { s.chosen = +sel.value; render(); }; tools.append(sel);
   }
-  const q = el("input", { type: "search", placeholder: "Rechercher un gardien…", value: s.filter });
+  const q = el("input", { type: "search", placeholder: "Rechercher un " + noun + "…", value: s.filter });
   const csv = el("button", { textContent: "Exporter CSV" }); csv.onclick = () => toCsv(s, d);
   const cp = el("button", { textContent: "Copier les noms" });
   cp.onclick = async () => { await navigator.clipboard.writeText(d.names.map(p => p.name).join("\n")); cp.textContent = "Copié ✓"; setTimeout(() => cp.textContent = "Copier les noms", 1500); };
   const pr = el("button", { textContent: "Imprimer" }); pr.onclick = () => window.print();
   tools.append(q, cp, csv, pr);
 
-  const cols = [{ k: "name", t: "Gardien" }].concat(d.hasPhone ? [{ k: "phone", t: "Téléphone" }] : [], [{ k: "count", t: "Mentions", c: "cnt" }]);
+  const cols = columnsOf(d);
   const thead = el("tr", {}, el("th", { className: "num", textContent: "N°" }));
   const tbody = el("tbody");
   const draw = () => {
     const f = q.value.trim().toLowerCase(), { key, dir } = s.sort;
-    const rows = d.names.filter(p => !f || p.name.toLowerCase().includes(f) || (p.phone || "").includes(f))
-      .sort((a, b) => (typeof a[key] === "number" ? a[key] - b[key] : String(a[key]).localeCompare(String(b[key]), "fr")) * dir);
+    const rows = d.names.filter(p => !f || [p.name, p.phone, p.email].some(x => (x || "").toLowerCase().includes(f)))
+      .sort((a, b) => (typeof a[key] === "number" ? a[key] - b[key] : String(a[key] || "").localeCompare(String(b[key] || ""), "fr")) * dir);
     tbody.innerHTML = "";
     rows.forEach((p, i) => { const tr = el("tr", {}, el("td", { className: "num", textContent: i + 1 }));
       cols.forEach(c => tr.append(c.k === "count" ? el("td", { className: "cnt" }, el("span", { className: "pill", textContent: p.count })) : el("td", { textContent: p[c.k] || "—" })));
@@ -136,19 +152,26 @@ function sheetCard(s) {
   q.oninput = () => { s.filter = q.value; draw(); };
   draw();
   card.append(tools, el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, thead), tbody)),
-    el("footer", { className: "note", textContent: "Un gardien présent sur plusieurs adresses n'est compté qu'une seule fois." }));
+    el("footer", { className: "note", textContent: `Un ${noun} présent plusieurs fois dans le fichier n'est compté qu'une seule fois.` }));
   return card;
 }
 
 function render() {
-  const total = state.reduce((t, s) => t + value(s), 0);
-  const mentions = state.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
+  const vis = visible();
+  const total = vis.reduce((t, s) => t + value(s), 0);
+  const mentions = vis.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
+  const vacants = vis.reduce((t, s) => t + ((cur(s) && cur(s).vacants) || 0), 0);
+  const nouns = new Set(vis.map(s => nounOf(cur(s))));
   const k = $("kpis"); k.innerHTML = "";
-  k.append(kpi(total, "Gardiens au total", true));
+  k.append(kpi(total, nouns.size === 1 ? cap([...nouns][0]) + "s au total" : "Gardiens / régisseurs au total", true));
   if (mentions) k.append(kpi(mentions, "Mentions au total"));
-  k.append(kpi(state.length, "Feuille" + (state.length > 1 ? "s" : "") + " analysée" + (state.length > 1 ? "s" : "")), kpi(fileName.length > 24 ? fileName.slice(0, 22) + "…" : fileName, "Fichier"));
-  k.lastChild.querySelector(".v").style.fontSize = "1rem"; k.lastChild.querySelector(".v").style.wordBreak = "break-all";
-  const box = $("sheets"); box.innerHTML = ""; state.forEach(s => box.append(sheetCard(s)));
+  if (vacants) k.append(kpi(vacants, "Postes vacants"));
+  k.append(kpi(vis.length, "Feuille" + (vis.length > 1 ? "s" : "") + " analysée" + (vis.length > 1 ? "s" : "")));
+  const fk = kpi(fileName.length > 24 ? fileName.slice(0, 22) + "…" : fileName, "Fichier");
+  fk.querySelector(".v").style.cssText = "font-size:1rem;word-break:break-all"; k.append(fk);
+  const box = $("sheets"); box.innerHTML = "";
+  if (!vis.length) box.append(el("div", { className: "card empty", textContent: "Aucun gardien ni régisseur trouvé dans ce fichier (aucune colonne ni ligne avec ces mots)." }));
+  vis.forEach(s => box.append(sheetCard(s)));
   $("result").hidden = false;
 }
 </script>
