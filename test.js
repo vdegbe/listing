@@ -78,3 +78,16 @@ const a03Multiple = require("./gardiens.js").parsePeople("Arnaud LE BORGNE (1579
 assert.deepStrictEqual(a03Multiple.map(p => p.name), ["Arnaud LE BORGNE", "Yannick GOURDAUT"]);
 const a03False = require("./gardiens.js").parsePeople("Yohann ANTONIN (7814) 06 07 43 32 75 (faux)");
 assert.deepStrictEqual(a03False, []);
+
+
+// Les contenus qui ne ressemblent pas à un nom sont exclus et signalés dans les erreurs.
+const invalidName = analyzeSheet([
+  ["Adresse", "GARDIENS", "Téléphone"],
+  ["A", "???", "06 70 19 01 83"],
+  ["B", "Richard EVENISSE (902502)", "07.88.30.77.10"],
+]);
+assert.strictEqual(invalidName.total, 1);
+assert.deepStrictEqual(invalidName.details[0].names.map(p => p.name), ["Richard EVENISSE"]);
+assert.strictEqual(invalidName.details[0].errors.length, 1);
+assert.strictEqual(invalidName.details[0].errors[0].value, "???");
+assert.strictEqual(invalidName.details[0].errors[0].row, 2);
