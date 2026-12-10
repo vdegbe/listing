@@ -151,6 +151,17 @@ function sheetCard(s) {
   }
   if (!d.names) {
     card.append(el("div", { className: "empty", textContent: "Cette colonne contient des valeurs numériques : le total est calculé par somme." }));
+    const numericTools = el("div", { className: "tools" });
+    if (!s.confirmed) {
+      numericTools.append(el("span", { className: "muted", textContent: d.reason + ". Vérifie que cette colonne correspond bien au nombre de gardiens/régisseurs." }));
+      const confirmNumeric = el("button", { textContent: "Confirmer cette colonne" });
+      confirmNumeric.onclick = () => { s.confirmed = true; render(); };
+      numericTools.append(confirmNumeric);
+    } else {
+      numericTools.append(el("span", { className: "muted", textContent: "Colonne confirmée." }));
+    }
+    card.append(numericTools);
+    return card;
   }
 
   const tools = el("div", { className: "tools" });
