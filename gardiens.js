@@ -46,7 +46,10 @@ function parsePeople(v) {
   for (const line of lines) {
     const phones = line.match(phoneRe) || [];
     const email = (line.match(emailRe) || [""])[0];
+    // Les codes de résidence/secteur entre parenthèses (ex. (902905))
+    // ne sont pas des noms de gardiens : on les retire avant d'extraire le nom.
     let namePart = line.replace(phoneRe, " ").replace(emailRe, " ")
+      .replace(/\(\s*\d{6}\s*\)/g, " ")
       .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
       .replace(/\s+/g, " ").trim();
 
