@@ -109,12 +109,8 @@ function toCsv(s, d) {
   const q = x => { x = String(x == null ? "" : x); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
   const lines = [["N°"].concat(cols.map(c => c.t)).map(q).join(";")]
     .concat(d.names.map((p, i) => [i + 1].concat(cols.map(c => p[c.k])).map(q).join(";")));
-  if (d.errors && d.errors.length) {
-    lines.push("");
-    lines.push([ "Erreurs et éléments non reconnus" ].map(q).join(";"));
-    lines.push(["Ligne source", "Contenu détecté", "Motif"].map(q).join(";"));
-    d.errors.forEach(e => lines.push([e.row, e.value, e.reason].map(q).join(";")));
-  }
+  lines.push("");
+  lines.push(["Postes vacants", d.vacants > 0 ? "OUI" : "NON", "Nombre", d.vacants || 0].map(q).join(";"));
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "listing-" + s.name + ".csv" }); a.click(); URL.revokeObjectURL(a.href);
 }
@@ -163,7 +159,7 @@ function sheetCard(s) {
   q.oninput = () => { s.filter = q.value; draw(); };
   draw();
   card.append(tools, el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, thead), tbody)),
-    el("footer", { className: "note", textContent: `Un ${noun} présent plusieurs fois dans le fichier n'est compté qu'une seule fois.` + (d.errors && d.errors.length ? ` ${d.errors.length} contenu(s) non reconnu(s) seront listés à la fin du CSV.` : " Aucun contenu non reconnu détecté.") }));
+    el("footer", { className: "note", textContent: `Total : ${d.n} ${noun}(s) distinct(s). Un même nom n'est compté qu'une fois. Postes vacants : ${d.vacants > 0 ? "OUI (" + d.vacants + ")" : "NON"}.` }));
   return card;
 }
 
