@@ -73,8 +73,8 @@ function parsePeople(v) {
 function personKey(name) {
   const tokens = norm(name)
     .replace(/[’'.,;:()_-]/g, " ")
-    .replace(/^(?:m|mme|mr|madame|monsieur)\\s+/, "")
-    .split(/\\s+/)
+    .replace(/^(?:m|mme|mr|madame|monsieur)\s+/, "")
+    .split(/\s+/)
     .filter(Boolean)
     .sort();
   return tokens.join(" ");
