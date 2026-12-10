@@ -34,14 +34,40 @@ function findPhoneCol(rows, headerRow) {
   return h.findIndex(c => /(^|\W)(tel|telephone|phone|mobile|portable)/.test(norm(c)));
 }
 
-// Cellule type « Nom\nTél. 06 12 34 56 78\nmail@x.fr » -> { name, phone, email }
-function parsePerson(v) {
+// Une cellule peut contenir un ou plusieurs blocs « Nom\nTéléphone ».
+function parsePeople(v) {
   const lines = String(v).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const name = (lines[0] || "").replace(/(^|\s)[-–]?\s*t[eé]l\b[.:]?.*$/i, "").replace(/\s+/g, " ").trim();
-  const text = lines.join(" ");
-  const phones = (text.match(/(?:\+33|0)\s?[1-9](?:[\s.]?\d{2}){4}/g) || []).map(p => p.replace(/\s+/g, " ").trim());
-  const email = (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) || [""])[0];
-  return { name, phone: [...new Set(phones)].join(" / "), email };
+  const people = [];
+  let current = null;
+  const phoneRe = /(?:\+33|0)\s?[1-9](?:[\s.]?\d{2}){4}/g;
+  const emailRe = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+
+  for (const line of lines) {
+    const phones = line.match(phoneRe) || [];
+    const email = (line.match(emailRe) || [""])[0];
+    let namePart = line.replace(phoneRe, " ").replace(emailRe, " ")
+      .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
+      .replace(/\s+/g, " ").trim();
+
+    if (namePart && !/^[-–:;,.]+$/.test(namePart)) {
+      current = { name: namePart, phone: "", email: "" };
+      people.push(current);
+    }
+    if (!current && (phones.length || email)) {
+      current = { name: "", phone: "", email: "" };
+      people.push(current);
+    }
+    if (current) {
+      if (phones.length) current.phone = [...new Set([...(current.phone ? current.phone.split(" / ") : []), ...phones.map(p => p.replace(/\s+/g, " ").trim())])].join(" / ");
+      if (email) current.email = email;
+    }
+  }
+  return people.filter(p => p.name);
+}
+
+// Compatibilité avec les anciens appels : renvoie la première personne de la cellule.
+function parsePerson(v) {
+  return parsePeople(v)[0] || { name: "", phone: "", email: "" };
 }
 
 // Compte pour une colonne : somme si numérique, sinon personnes distinctes.
@@ -61,15 +87,17 @@ function countColumn(rows, headerRow, col, kind) {
     const v = (r || [])[col];
     if (norm(v) === "" || norm(v) === headerKey) return;
     if (norm(v).includes("vacant")) { vacants++; return; }      // « 01 poste vacant »
-    const p = parsePerson(v);
-    if (!p.name) return;
-    mentions++;
-    const key = norm(p.name);
-    const e = seen.get(key) || { name: p.name, count: 0, phone: "", email: "" };
-    e.count++;
-    e.phone = e.phone || p.phone || (phoneCol >= 0 && norm(r[phoneCol]) ? String(r[phoneCol]).trim() : "");
-    e.email = e.email || p.email;
-    seen.set(key, e);
+    const people = parsePeople(v);
+    people.forEach(p => {
+      if (!p.name) return;
+      mentions++;
+      const key = norm(p.name);
+      const e = seen.get(key) || { name: p.name, count: 0, phone: "", email: "" };
+      e.count++;
+      e.phone = e.phone || p.phone || (phoneCol >= 0 && norm(r[phoneCol]) ? String(r[phoneCol]).trim() : "");
+      e.email = e.email || p.email;
+      seen.set(key, e);
+    });
   });
   const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return {
@@ -92,4 +120,4 @@ function analyzeSheet(rows) {
   return { method: "mot", total: countRowsWithWord(rows), details: [] };
 }
 
-if (typeof module !== "undefined") module.exports = { analyzeSheet, countColumn, parsePerson, norm };
+if (typeof module !== "undefined") module.exports = { analyzeSheet, countColumn, parsePerson, parsePeople, norm };
