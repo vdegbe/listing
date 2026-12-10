@@ -98,6 +98,14 @@ function parsePerson(v) {
   return parsePeople(v)[0] || { name: "", phone: "", email: "" };
 }
 
+function addOther(map, value, row) {
+  const key = norm(value);
+  const item = map.get(key) || { value, count: 0, rows: [] };
+  item.count++;
+  item.rows.push(row);
+  map.set(key, item);
+}
+
 // Compte pour une colonne : somme si numérique, sinon personnes distinctes.
 function countColumn(rows, headerRow, col, kind) {
   const headerKey = norm(rows[headerRow][col]);
@@ -111,10 +119,25 @@ function countColumn(rows, headerRow, col, kind) {
   const phoneCol = findPhoneCol(rows, headerRow);
   const seen = new Map();
   let vacants = 0, mentions = 0;
-  body.forEach(r => {
+  const otherMap = new Map();
+  body.forEach((r, rowIndex) => {
     const v = (r || [])[col];
     if (norm(v) === "" || norm(v) === headerKey) return;
-    if (norm(v).includes("vacant")) { vacants++; return; }      // « 01 poste vacant »
+    if (norm(v).includes("vacant")) {
+      vacants++;
+      addOther(otherMap, "Poste vacant", rowIndex + headerRow + 2);
+      return;
+    }      // « 01 poste vacant »
+    const lines = String(v).split(/[\\r\\n_]+/).map(x => x.trim()).filter(Boolean);
+    lines.forEach(line => {
+      if (parsePeople(line).length) return;
+      const leftover = line.replace(/(?:\\+33|0)\\s?[1-9](?:[\\s.]?\\d{2}){4}/g, " ")
+        .replace(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g, " ")
+        .replace(/\\(\\s*\\d+\\s*\\)/g, " ")
+        .replace(/\\b(t[eé]l[eé]phone|t[eé]l\\.?|portable|mobile)\\b\\s*[:.]?/ig, " ")
+        .replace(/\\s+/g, " ").trim();
+      if (leftover) addOther(otherMap, leftover, rowIndex + headerRow + 2);
+    });
     const people = parsePeople(v);
     people.forEach(p => {
       if (!p.name) return;
@@ -129,7 +152,7 @@ function countColumn(rows, headerRow, col, kind) {
   });
   const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return {
-    col, kind, label, n: names.length, mentions, vacants, mode: "personnes distinctes", names,
+    col, kind, label, n: names.length, mentions, vacants, mode: "personnes distinctes", names, others: [...otherMap.values()].sort((a, b) => a.value.localeCompare(b.value, "fr")),
     hasPhone: names.some(p => p.phone), hasEmail: names.some(p => p.email),
   };
 }
