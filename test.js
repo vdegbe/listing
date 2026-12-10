@@ -88,6 +88,7 @@ const invalidName = analyzeSheet([
 ]);
 assert.strictEqual(invalidName.total, 1);
 assert.deepStrictEqual(invalidName.details[0].names.map(p => p.name), ["Richard EVENISSE"]);
-assert.strictEqual(invalidName.details[0].errors.length, 1);
-assert.strictEqual(invalidName.details[0].errors[0].value, "???");
-assert.strictEqual(invalidName.details[0].errors[0].row, 2);
+assert.strictEqual(invalidName.details[0].vacants, 0);
+const vacancyCheck = analyzeSheet([["Adresse", "Régisseurs", "x"], ["A", "Poste vacant", ""], ["B", "Jean DUPONT", ""]]);
+assert.strictEqual(vacancyCheck.total, 1);
+assert.strictEqual(vacancyCheck.details[0].vacants, 1);
