@@ -68,3 +68,13 @@ assert.strictEqual(a09.total, 3);
 assert.deepStrictEqual(a09.details[0].names.map(p => p.name), ["BOUNA DOUKOURE", "Gilles POIRIER", "Xavier PETIT"]);
 assert.strictEqual(a09.details[0].mentions, 4);
 assert.strictEqual(personKey("M. Jean DUPONT"), personKey("Dupont Jean"));
+
+
+// A03 : les codes entre parenthèses et les téléphones ne font pas partie du nom.
+// Les personnes concaténées avec « _ » doivent être séparées et « (faux) » ignoré.
+const a03Names = parsePerson("Richard   EVENISSE\n07.88.30.77.10\n(902502)");
+assert.strictEqual(a03Names.name, "Richard EVENISSE");
+const a03Multiple = require("./gardiens.js").parsePeople("Arnaud LE BORGNE (1579) 06 25 60 34 03_Yannick GOURDAUT (2833) 06.80.72.79.30");
+assert.deepStrictEqual(a03Multiple.map(p => p.name), ["Arnaud LE BORGNE", "Yannick GOURDAUT"]);
+const a03False = require("./gardiens.js").parsePeople("Yohann ANTONIN (7814) 06 07 43 32 75 (faux)");
+assert.deepStrictEqual(a03False, []);
