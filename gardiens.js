@@ -11,10 +11,11 @@ function kindOf(c) {
   return null;
 }
 
-// Une ligne d'en-tête : au moins 3 cellules, toutes du texte court (évite les phrases de synthèse).
+// Une ligne d'en-tête : au moins 3 cellules renseignées et un libellé court.
+// Certains plannings contiennent aussi des nombres/formules sur la ligne d'en-tête.
 function isHeaderRow(r) {
   const cells = (r || []).filter(c => norm(c) !== "");
-  return cells.length >= 3 && cells.every(c => typeof c === "string" && c.length < 50);
+  return cells.length >= 3 && cells.every(c => typeof c !== "string" || c.length < 80);
 }
 
 // Repère les colonnes « gardien » / « régisseur » dans la première ligne d'en-tête trouvée.
@@ -65,6 +66,17 @@ function parsePeople(v) {
   return people.filter(p => p.name);
 }
 
+// Clé stable : ignore les titres (M., Mme...) et l'ordre prénom/nom.
+function personKey(name) {
+  const tokens = norm(name)
+    .replace(/[’'.,;:()_-]/g, " ")
+    .replace(/^(?:m|mme|mr|madame|monsieur)\\s+/, "")
+    .split(/\\s+/)
+    .filter(Boolean)
+    .sort();
+  return tokens.join(" ");
+}
+
 // Compatibilité avec les anciens appels : renvoie la première personne de la cellule.
 function parsePerson(v) {
   return parsePeople(v)[0] || { name: "", phone: "", email: "" };
@@ -91,7 +103,7 @@ function countColumn(rows, headerRow, col, kind) {
     people.forEach(p => {
       if (!p.name) return;
       mentions++;
-      const key = norm(p.name);
+      const key = personKey(p.name);
       const e = seen.get(key) || { name: p.name, count: 0, phone: "", email: "" };
       e.count++;
       e.phone = e.phone || p.phone || (phoneCol >= 0 && norm(r[phoneCol]) ? String(r[phoneCol]).trim() : "");
@@ -120,4 +132,4 @@ function analyzeSheet(rows) {
   return { method: "mot", total: countRowsWithWord(rows), details: [] };
 }
 
-if (typeof module !== "undefined") module.exports = { analyzeSheet, countColumn, parsePerson, parsePeople, norm };
+if (typeof module !== "undefined") module.exports = { analyzeSheet, countColumn, parsePerson, parsePeople, personKey, norm };
