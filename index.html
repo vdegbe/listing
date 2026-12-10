@@ -82,12 +82,11 @@ async function load(file) {
   fileName = file.name;
   state = wb.SheetNames.map(name => {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true });
-    const a = analyzeSheet(rows);
-    return { name, rows, a, chosen: 0, confirmed: !a.needsConfirmation && a.confidence === "élevée", filter: "", sort: { key: "name", dir: 1 } };
+    return { name, a: analyzeSheet(rows), chosen: 0, filter: "", sort: { key: "name", dir: 1 } };
   });
   render();
 }
-const cur = s => ((s.a.method === "colonne" || s.a.method === "heuristique" || s.a.method === "manuel") && s.a.details.length ? s.a.details[s.chosen] : null);
+const cur = s => (s.a.method === "colonne" ? s.a.details[s.chosen] : null);
 const value = s => (cur(s) ? cur(s).n : s.a.total);
 
 function kpi(v, label, main) { return el("div", { className: "card kpi" + (main ? " main" : "") }, el("div", { className: "v", textContent: v }), el("div", { className: "muted", textContent: label })); }
@@ -95,7 +94,7 @@ function kpi(v, label, main) { return el("div", { className: "card kpi" + (main 
 const nounOf = d => (d && d.kind === "regisseur" ? "régisseur" : "gardien");
 const personKeyForUI = name => String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’'.,;:()_-]/g, " ").replace(/^(?:m|mme|mr|madame|monsieur)\s+/, "").split(/\s+/).filter(Boolean).sort().join(" ");
 const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
-const visible = () => state.filter(s => cur(s) || value(s) > 0 || s.a.needsConfirmation);
+const visible = () => state.filter(s => cur(s) || value(s) > 0);
 
 function columnsOf(d) {
   const cols = [{ k: "name", t: cap(nounOf(d)) }];
@@ -118,64 +117,21 @@ function sheetCard(s) {
   const d = cur(s), noun = nounOf(d);
   const card = el("section", { className: "card sheet" });
   const sub = d
-    ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` + (d.vacants ? ` · ${plural(d.vacants, "poste vacant")} (non compté)` : "") + (s.confirmed ? " · confirmé" : " · à vérifier")
-    : "Aucune colonne de gardiens/régisseurs identifiée automatiquement.";
+    ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` + (d.vacants ? ` · ${plural(d.vacants, "poste vacant")} (non compté)` : "") + (d.confidence === "à confirmer" ? " · vérification nécessaire" : "")
+    : "Aucune colonne de gardiens/régisseurs identifiée avec suffisamment de certitude.";
   card.append(el("div", { className: "sheethead" },
     el("h2", {}, "Feuille « " + s.name + " »", el("small", { textContent: sub })),
     el("span", { className: "pill", textContent: plural(value(s), noun) })));
-  if (!d) {
-    const rows = s.rows || [];
-    let headerRow = 0, best = 0;
-    for (let i = 0; i < Math.min(rows.length, 150); i++) {
-      const score = (rows[i] || []).filter(v => typeof v === "string" && v.trim() && v.length < 100).length;
-      if (score >= 2 && score > best) { best = score; headerRow = i; }
-    }
-    const width = Math.max(0, ...rows.map(r => (r || []).length));
-    const manual = el("select");
-    manual.append(el("option", { value: "", textContent: "Choisir manuellement la colonne des gardiens/régisseurs" }));
-    for (let col = 0; col < width; col++) {
-      const label = String((rows[headerRow] || [])[col] || "").trim() || ("Colonne " + (col + 1));
-      if (rows.slice(headerRow + 1).some(row => String((row || [])[col] || "").trim())) manual.append(el("option", { value: col, textContent: label }));
-    }
-    const analyze = el("button", { textContent: "Analyser cette colonne" });
-    analyze.onclick = () => {
-      if (manual.value === "") return;
-      const col = Number(manual.value);
-      const kind = /regisseur/i.test(normLabel(manual.options[manual.selectedIndex].textContent)) ? "regisseur" : "gardien";
-      const detail = countColumn(rows, headerRow, col, kind, { label: manual.options[manual.selectedIndex].textContent, confidence: "à confirmer", reason: "Colonne choisie manuellement" });
-      s.a = { method: "manuel", headerRow, details: [detail], total: detail.n, needsConfirmation: true, confidence: "à confirmer" };
-      s.chosen = 0; s.confirmed = false; render();
-    };
-    card.append(el("div", { className: "empty" }, "Aucune colonne fiable détectée. Tu peux indiquer toi-même la colonne à analyser."), el("div", { className: "tools" }, manual, analyze));
-    return card;
-  }
-  if (!d.names) {
-    card.append(el("div", { className: "empty", textContent: "Cette colonne contient des valeurs numériques : le total est calculé par somme." }));
-    const numericTools = el("div", { className: "tools" });
-    if (!s.confirmed) {
-      numericTools.append(el("span", { className: "muted", textContent: d.reason + ". Vérifie que cette colonne correspond bien au nombre de gardiens/régisseurs." }));
-      const confirmNumeric = el("button", { textContent: "Confirmer cette colonne" });
-      confirmNumeric.onclick = () => { s.confirmed = true; render(); };
-      numericTools.append(confirmNumeric);
-    } else {
-      numericTools.append(el("span", { className: "muted", textContent: "Colonne confirmée." }));
-    }
-    card.append(numericTools);
+  if (!d || !d.names) {
+    card.append(el("div", { className: "empty", textContent: d ? "Cette colonne contient des valeurs numériques : le total est calculé par somme." : "Je n'ai pas trouvé de colonne fiable. Vérifie le nom des colonnes ou essaie un fichier avec les noms et téléphones des gardiens." }));
     return card;
   }
 
   const tools = el("div", { className: "tools" });
-  if (s.a.details.length > 1) {
+  if (s.a.details.length > 1 || s.a.needsConfirmation) {
     const sel = el("select"); s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label + (x.confidence === "à confirmer" ? " — à vérifier" : ""), selected: i === s.chosen })));
-    sel.onchange = () => { s.chosen = +sel.value; s.confirmed = false; render(); }; tools.append(sel);
-  }
-  if (!s.confirmed) {
-    tools.append(el("span", { className: "muted", textContent: d.reason + ". Le résultat reste provisoire jusqu'à confirmation." }));
-    const confirm = el("button", { textContent: "Confirmer cette colonne" });
-    confirm.onclick = () => { s.confirmed = true; render(); };
-    tools.append(confirm);
-  } else {
-    tools.append(el("span", { className: "muted", textContent: "Colonne confirmée." }));
+    sel.onchange = () => { s.chosen = +sel.value; render(); }; tools.append(sel);
+    if (s.a.needsConfirmation) tools.append(el("span", { className: "muted", textContent: "Vérifie que la colonne sélectionnée contient bien les gardiens/régisseurs." }));
   }
   const q = el("input", { type: "search", placeholder: "Rechercher un " + noun + "…", value: s.filter });
   const csv = el("button", { textContent: "Exporter CSV" }); csv.onclick = () => toCsv(s, d);
@@ -205,25 +161,20 @@ function sheetCard(s) {
   return card;
 }
 
-function normLabel(v) { return String(v || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase(); }
-
 function render() {
   const vis = visible();
-  const confirmedSheets = vis.filter(s => s.confirmed);
-  const distinct = new Map(), numericTotal = confirmedSheets.reduce((t, s) => {
+  const distinct = new Map(), numericTotal = vis.reduce((t, s) => {
     const d = cur(s);
     if (d && d.mode === "somme") return t + d.n;
     if (d && d.names) d.names.forEach(p => distinct.set(d.kind + ":" + personKeyForUI(p.name), true));
     return t;
   }, 0);
   const total = distinct.size + numericTotal;
-  const mentions = confirmedSheets.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
-  const vacants = confirmedSheets.reduce((t, s) => t + ((cur(s) && cur(s).vacants) || 0), 0);
+  const mentions = vis.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
+  const vacants = vis.reduce((t, s) => t + ((cur(s) && cur(s).vacants) || 0), 0);
   const nouns = new Set(vis.map(s => nounOf(cur(s))));
   const k = $("kpis"); k.innerHTML = "";
-  k.append(kpi(total, nouns.size === 1 ? cap([...nouns][0]) + "s distincts confirmés" : "Gardiens / régisseurs distincts confirmés", true));
-  const pending = vis.filter(s => !s.confirmed).length;
-  if (pending) k.append(kpi(pending, "Feuille(s) à vérifier"));
+  k.append(kpi(total, nouns.size === 1 ? cap([...nouns][0]) + "s distincts au total" : "Gardiens / régisseurs distincts au total", true));
   if (mentions) k.append(kpi(mentions, "Mentions au total"));
   if (vacants) k.append(kpi(vacants, "Postes vacants"));
   k.append(kpi(vis.length, "Feuille" + (vis.length > 1 ? "s" : "") + " analysée" + (vis.length > 1 ? "s" : "")));
