@@ -111,6 +111,9 @@ function toCsv(s, d) {
     .concat(d.names.map((p, i) => [i + 1].concat(cols.map(c => p[c.k])).map(q).join(";")));
   lines.push("");
   lines.push(["Postes vacants", d.vacants > 0 ? "OUI" : "NON", "Nombre", d.vacants || 0].map(q).join(";"));
+  lines.push("");
+  lines.push(["Autres éléments détectés", "Occurrences", "Lignes"].map(q).join(";"));
+  (d.others || []).forEach(x => lines.push([x.value, x.count, x.rows.join(", ")].map(q).join(";")));
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "listing-" + s.name + ".csv" }); a.click(); URL.revokeObjectURL(a.href);
 }
@@ -158,7 +161,21 @@ function sheetCard(s) {
   cols.forEach(c => { const th = el("th", { textContent: c.t + " ↕", className: c.c || "" }); th.onclick = () => { s.sort = { key: c.k, dir: s.sort.key === c.k ? -s.sort.dir : 1 }; draw(); }; thead.append(th); });
   q.oninput = () => { s.filter = q.value; draw(); };
   draw();
-  card.append(tools, el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, thead), tbody)),
+  card.append(tools, el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, thead), tbody)));
+
+  const otherTitle = el("div", { className: "sheethead" }, el("h2", {}, "Autres éléments détectés", el("small", { textContent: "Contenus trouvés dans la colonne, mais qui ne sont pas reconnus comme des noms." })));
+  card.append(otherTitle);
+  const otherBody = el("tbody");
+  (d.others || []).forEach(x => otherBody.append(el("tr", {},
+    el("td", { textContent: x.value }),
+    el("td", { className: "cnt", textContent: x.count }),
+    el("td", { textContent: x.rows.join(", ") }))));
+  if (!(d.others || []).length) otherBody.append(el("tr", {}, el("td", { colSpan: 3, className: "empty", textContent: "Aucun autre élément détecté." })));
+  const otherTable = el("table", {}, el("thead", {}, el("tr", {},
+    el("th", { textContent: "Élément trouvé" }),
+    el("th", { textContent: "Occurrences" }),
+    el("th", { textContent: "Ligne(s) Excel" }))), otherBody);
+  card.append(el("div", { className: "tablewrap" }, otherTable),
     el("footer", { className: "note", textContent: `Total : ${d.n} ${noun}(s) distinct(s). Un même nom n'est compté qu'une fois. Postes vacants : ${d.vacants > 0 ? "OUI (" + d.vacants + ")" : "NON"}.` }));
   return card;
 }
