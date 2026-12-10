@@ -52,3 +52,19 @@ assert.strictEqual(planning.details[0].kind, "gardien");
 assert.strictEqual(planning.total, 4); // Andre, Jamal, Sédar et Cédric
 assert.strictEqual(planning.details[0].mentions, 6);
 assert.strictEqual(planning.details[0].names.find(x => x.name.includes("ZERYOUCH")).count, 2);
+
+
+// Codes entre parenthèses dans la colonne GARDIENS : ils ne sont pas des personnes.
+const a09 = analyzeSheet([
+  ["DATE", "HORAIRE", "GARDIENS"],
+  ["1", "JOURNEE", "Gilles POIRIER\\n06 21 10 02 93\\n( 902905)"],
+  ["2", "JOURNEE", "(900804)"],
+  ["3", "JOURNEE", "BOUNA DOUKOURE\\n06.74.13.14.30\\n(902902)"],
+  ["4", "JOURNEE", "Gilles POIRIER\\n06 21 10 02 93\\n( 902905)"],
+  ["5", "JOURNEE", "Xavier PETIT\\n06 34 87 41 98 (902910)"],
+  ["6", "JOURNEE", "Poste vacant"]
+]);
+assert.strictEqual(a09.total, 3);
+assert.deepStrictEqual(a09.details[0].names.map(p => p.name), ["BOUNA DOUKOURE", "Gilles POIRIER", "Xavier PETIT"]);
+assert.strictEqual(a09.details[0].mentions, 4);
+assert.strictEqual(personKey("M. Jean DUPONT"), personKey("Dupont Jean"));
