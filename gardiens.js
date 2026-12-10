@@ -128,14 +128,14 @@ function countColumn(rows, headerRow, col, kind) {
       addOther(otherMap, "Poste vacant", rowIndex + headerRow + 2);
       return;
     }      // « 01 poste vacant »
-    const lines = String(v).split(/[\\r\\n_]+/).map(x => x.trim()).filter(Boolean);
+    const lines = String(v).split(/[\r\n_]+/).map(x => x.trim()).filter(Boolean);
     lines.forEach(line => {
       if (parsePeople(line).length) return;
-      const leftover = line.replace(/(?:\\+33|0)\\s?[1-9](?:[\\s.]?\\d{2}){4}/g, " ")
-        .replace(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g, " ")
-        .replace(/\\(\\s*\\d+\\s*\\)/g, " ")
-        .replace(/\\b(t[eé]l[eé]phone|t[eé]l\\.?|portable|mobile)\\b\\s*[:.]?/ig, " ")
-        .replace(/\\s+/g, " ").trim();
+      const leftover = line.replace(/(?:\+33|0)\s?[1-9](?:[\s.]?\d{2}){4}/g, " ")
+        .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
+        .replace(/\(\s*\d+\s*\)/g, " ")
+        .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
+        .replace(/\s+/g, " ").trim();
       if (leftover) addOther(otherMap, leftover, rowIndex + headerRow + 2);
     });
     const people = parsePeople(v);
