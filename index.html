@@ -92,6 +92,7 @@ const value = s => (cur(s) ? cur(s).n : s.a.total);
 function kpi(v, label, main) { return el("div", { className: "card kpi" + (main ? " main" : "") }, el("div", { className: "v", textContent: v }), el("div", { className: "muted", textContent: label })); }
 
 const nounOf = d => (d && d.kind === "regisseur" ? "régisseur" : "gardien");
+const personKeyForUI = name => String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’'.,;:()_-]/g, " ").replace(/^(?:m|mme|mr|madame|monsieur)\s+/, "").split(/\s+/).filter(Boolean).sort().join(" ");
 const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 const visible = () => state.filter(s => cur(s) || value(s) > 0);
 
@@ -116,17 +117,21 @@ function sheetCard(s) {
   const d = cur(s), noun = nounOf(d);
   const card = el("section", { className: "card sheet" });
   const sub = d
-    ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` + (d.vacants ? ` · ${plural(d.vacants, "poste vacant")} (non compté)` : "")
-    : "Aucune colonne repérée : lignes contenant « gardien » ou « régisseur »";
+    ? `Colonne « ${d.label} » · ${d.mentions ? plural(d.mentions, "mention") : "somme des valeurs"}` + (d.vacants ? ` · ${plural(d.vacants, "poste vacant")} (non compté)` : "") + (d.confidence === "à confirmer" ? " · vérification nécessaire" : "")
+    : "Aucune colonne de gardiens/régisseurs identifiée avec suffisamment de certitude.";
   card.append(el("div", { className: "sheethead" },
     el("h2", {}, "Feuille « " + s.name + " »", el("small", { textContent: sub })),
     el("span", { className: "pill", textContent: plural(value(s), noun) })));
-  if (!d || !d.names) { if (!d) card.append(el("div", { className: "empty", textContent: "Pas de liste de noms disponible pour cette feuille." })); return card; }
+  if (!d || !d.names) {
+    card.append(el("div", { className: "empty", textContent: d ? "Cette colonne contient des valeurs numériques : le total est calculé par somme." : "Je n'ai pas trouvé de colonne fiable. Vérifie le nom des colonnes ou essaie un fichier avec les noms et téléphones des gardiens." }));
+    return card;
+  }
 
   const tools = el("div", { className: "tools" });
-  if (s.a.details.length > 1) {
-    const sel = el("select"); s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label, selected: i === s.chosen })));
+  if (s.a.details.length > 1 || s.a.needsConfirmation) {
+    const sel = el("select"); s.a.details.forEach((x, i) => sel.append(el("option", { value: i, textContent: x.label + (x.confidence === "à confirmer" ? " — à vérifier" : ""), selected: i === s.chosen })));
     sel.onchange = () => { s.chosen = +sel.value; render(); }; tools.append(sel);
+    if (s.a.needsConfirmation) tools.append(el("span", { className: "muted", textContent: "Vérifie que la colonne sélectionnée contient bien les gardiens/régisseurs." }));
   }
   const q = el("input", { type: "search", placeholder: "Rechercher un " + noun + "…", value: s.filter });
   const csv = el("button", { textContent: "Exporter CSV" }); csv.onclick = () => toCsv(s, d);
@@ -158,12 +163,18 @@ function sheetCard(s) {
 
 function render() {
   const vis = visible();
-  const total = vis.reduce((t, s) => t + value(s), 0);
+  const distinct = new Map(), numericTotal = vis.reduce((t, s) => {
+    const d = cur(s);
+    if (d && d.mode === "somme") return t + d.n;
+    if (d && d.names) d.names.forEach(p => distinct.set(d.kind + ":" + personKeyForUI(p.name), true));
+    return t;
+  }, 0);
+  const total = distinct.size + numericTotal;
   const mentions = vis.reduce((t, s) => t + ((cur(s) && cur(s).mentions) || 0), 0);
   const vacants = vis.reduce((t, s) => t + ((cur(s) && cur(s).vacants) || 0), 0);
   const nouns = new Set(vis.map(s => nounOf(cur(s))));
   const k = $("kpis"); k.innerHTML = "";
-  k.append(kpi(total, nouns.size === 1 ? cap([...nouns][0]) + "s au total" : "Gardiens / régisseurs au total", true));
+  k.append(kpi(total, nouns.size === 1 ? cap([...nouns][0]) + "s distincts au total" : "Gardiens / régisseurs distincts au total", true));
   if (mentions) k.append(kpi(mentions, "Mentions au total"));
   if (vacants) k.append(kpi(vacants, "Postes vacants"));
   k.append(kpi(vis.length, "Feuille" + (vis.length > 1 ? "s" : "") + " analysée" + (vis.length > 1 ? "s" : "")));
