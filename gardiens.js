@@ -56,7 +56,7 @@ function parsePeople(v) {
       .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
       .replace(/\s+/g, " ").trim();
 
-    if (isFalseEntry) namePart = "";
+    if (isFalseEntry) { current = null; continue; }
     if (namePart && !/^[-–:;,.]+$/.test(namePart)) {
       current = { name: namePart, phone: "", email: "" };
       people.push(current);
