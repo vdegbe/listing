@@ -57,9 +57,11 @@ function parsePeople(v) {
       .replace(/\s+/g, " ").trim();
 
     if (isFalseEntry) { current = null; continue; }
-    if (namePart && !/^[-–:;,.]+$/.test(namePart)) {
+    if (namePart && isLikelyPersonName(namePart)) {
       current = { name: namePart, phone: "", email: "" };
       people.push(current);
+    } else if (namePart) {
+      current = null;
     }
     if (!current && (phones.length || email)) {
       current = { name: "", phone: "", email: "" };
@@ -71,6 +73,13 @@ function parsePeople(v) {
     }
   }
   return people.filter(p => p.name);
+}
+
+// Un nom doit contenir des lettres et ne pas être une ponctuation/code.
+function isLikelyPersonName(name) {
+  const s = String(name || "").trim();
+  return [...s].filter(ch => /\p{L}/u.test(ch)).length >= 2
+    && /^[\p{L}][\p{L}\s'’.-]*$/u.test(s);
 }
 
 // Clé stable : ignore les titres (M., Mme...) et l'ordre prénom/nom.
@@ -102,11 +111,13 @@ function countColumn(rows, headerRow, col, kind) {
   const phoneCol = findPhoneCol(rows, headerRow);
   const seen = new Map();
   let vacants = 0, mentions = 0;
-  body.forEach(r => {
+  const errors = [];
+  body.forEach((r, bodyIndex) => {
     const v = (r || [])[col];
     if (norm(v) === "" || norm(v) === headerKey) return;
     if (norm(v).includes("vacant")) { vacants++; return; }      // « 01 poste vacant »
     const people = parsePeople(v);
+    if (!people.length) errors.push({ row: headerRow + bodyIndex + 2, value: String(v).trim(), reason: "Contenu non reconnu comme nom de gardien/régisseur" });
     people.forEach(p => {
       if (!p.name) return;
       mentions++;
@@ -120,7 +131,7 @@ function countColumn(rows, headerRow, col, kind) {
   });
   const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return {
-    col, kind, label, n: names.length, mentions, vacants, mode: "personnes distinctes", names,
+    col, kind, label, n: names.length, mentions, vacants, errors, mode: "personnes distinctes", names,
     hasPhone: names.some(p => p.phone), hasEmail: names.some(p => p.email),
   };
 }
