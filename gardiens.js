@@ -56,7 +56,7 @@ function parsePeople(v) {
       .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
       .replace(/\s+/g, " ").trim();
 
-    if (isFalseEntry) { current = null; continue; }
+    if (isFalseEntry || /\b(poste\s+vacant|employ[eé]\s+d[’']immeuble|responsable|r[eé]gisseur|gardien)\b/i.test(namePart)) { current = null; continue; }
     if (namePart && isLikelyPersonName(namePart)) {
       current = { name: namePart, phone: "", email: "" };
       people.push(current);
@@ -111,13 +111,11 @@ function countColumn(rows, headerRow, col, kind) {
   const phoneCol = findPhoneCol(rows, headerRow);
   const seen = new Map();
   let vacants = 0, mentions = 0;
-  const errors = [];
-  body.forEach((r, bodyIndex) => {
+  body.forEach(r => {
     const v = (r || [])[col];
     if (norm(v) === "" || norm(v) === headerKey) return;
     if (norm(v).includes("vacant")) { vacants++; return; }      // « 01 poste vacant »
     const people = parsePeople(v);
-    if (!people.length) errors.push({ row: headerRow + bodyIndex + 2, value: String(v).trim(), reason: "Contenu non reconnu comme nom de gardien/régisseur" });
     people.forEach(p => {
       if (!p.name) return;
       mentions++;
@@ -131,7 +129,7 @@ function countColumn(rows, headerRow, col, kind) {
   });
   const names = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return {
-    col, kind, label, n: names.length, mentions, vacants, errors, mode: "personnes distinctes", names,
+    col, kind, label, n: names.length, mentions, vacants, mode: "personnes distinctes", names,
     hasPhone: names.some(p => p.phone), hasEmail: names.some(p => p.email),
   };
 }
