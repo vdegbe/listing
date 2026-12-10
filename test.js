@@ -92,3 +92,17 @@ assert.strictEqual(invalidName.details[0].vacants, 0);
 const vacancyCheck = analyzeSheet([["Adresse", "Régisseurs", "x"], ["A", "Poste vacant", ""], ["B", "Jean DUPONT", ""]]);
 assert.strictEqual(vacancyCheck.total, 1);
 assert.strictEqual(vacancyCheck.details[0].vacants, 1);
+
+
+// Les contenus qui ne sont pas des noms sont listés avec leur fréquence et leur ligne Excel.
+const otherItems = analyzeSheet([
+  ["Adresse", "GARDIENS", "Téléphone"],
+  ["A", "???", ""],
+  ["B", "Employé d'immeuble", ""],
+  ["C", "Poste vacant", ""],
+  ["D", "Jean DUPONT", ""]
+]).details[0];
+assert.strictEqual(otherItems.total, 1);
+assert.deepStrictEqual(otherItems.others.map(x => x.value), ["???", "Employé d'immeuble", "Poste vacant"]);
+assert.deepStrictEqual(otherItems.others.map(x => x.count), [1, 1, 1]);
+assert.deepStrictEqual(otherItems.others.map(x => x.rows), [[2], [3], [4]]);
