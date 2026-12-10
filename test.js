@@ -33,3 +33,22 @@ assert.strictEqual(analyzeSheet([["Eric SAME - Régisseur rattaché à secteur",
 assert.deepStrictEqual(parsePerson("Claire DURAND\nTél. 06 00 00 00 03"), { name: "Claire DURAND", phone: "06 00 00 00 03", email: "" });
 assert.strictEqual(parsePerson("Michel Tellier").name, "Michel Tellier");
 console.log("Tests unitaires OK");
+
+
+// Planning opérationnel : en-tête avec une valeur numérique hors des libellés,
+// cellule fusionnée/étendue et plusieurs gardiens dans une même cellule.
+const planning = analyzeSheet([
+  ["Titre du planning"],
+  ["", "DATE", "HORAIRE", "GARDIENS", "PROGRAMME", "RESIDENCE", "ADRESSES", "COMMUNES", "LOGEMENTS", "", "REMARQUES", "RESPONSABLES", "", "", 0.25],
+  ["", "28/12/2026", "JOURNEE", "M. Andre DUZEROL\\n06 21 31 26 98", 4315, "Résidence A", "73 avenue Carnot"],
+  ["", "", "", "", 4303, "Résidence B", "78 avenue Carnot"],
+  ["", "", "", "M. Jamal ZERYOUCH\\n06 70 37 09 17\\nSédar KINZONZI\\n07 89 51 81 07", 4305, "Résidence C"],
+  ["", "", "", "Jamal ZERYOUCH\\n06 70 37 09 17", 4307, "Résidence D"],
+  ["", "", "", "M. KTORZA Cédric\\n01 48 53 32 65", 4309, "Résidence E"],
+  ["", "", "", "Cédric KTORZA\\n01 48 53 32 65", 4310, "Résidence F"]
+]);
+assert.strictEqual(planning.method, "colonne");
+assert.strictEqual(planning.details[0].kind, "gardien");
+assert.strictEqual(planning.total, 4); // Andre, Jamal, Sédar et Cédric
+assert.strictEqual(planning.details[0].mentions, 6);
+assert.strictEqual(planning.details[0].names.find(x => x.name.includes("ZERYOUCH")).count, 2);
