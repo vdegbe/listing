@@ -37,7 +37,8 @@ function findPhoneCol(rows, headerRow) {
 
 // Une cellule peut contenir un ou plusieurs blocs « Nom\nTéléphone ».
 function parsePeople(v) {
-  const lines = String(v).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  // Certains exports concatènent plusieurs personnes avec « _ » au lieu d'un saut de ligne.
+  const lines = String(v).split(/[\r\n_]+/).map(s => s.trim()).filter(Boolean);
   const people = [];
   let current = null;
   const phoneRe = /(?:\+33|0)\s?[1-9](?:[\s.]?\d{2}){4}/g;
@@ -46,13 +47,16 @@ function parsePeople(v) {
   for (const line of lines) {
     const phones = line.match(phoneRe) || [];
     const email = (line.match(emailRe) || [""])[0];
-    // Les codes de résidence/secteur entre parenthèses (ex. (902905))
-    // ne sont pas des noms de gardiens : on les retire avant d'extraire le nom.
+    // Les codes numériques entre parenthèses (quelle que soit leur longueur)
+    // et la mention « faux » sont des annotations, pas des éléments du nom.
+    const isFalseEntry = /\(\s*faux\s*\)/i.test(line);
     let namePart = line.replace(phoneRe, " ").replace(emailRe, " ")
-      .replace(/\(\s*\d{6}\s*\)/g, " ")
+      .replace(/\(\s*\d+\s*\)/g, " ")
+      .replace(/\(\s*faux\s*\)/ig, " ")
       .replace(/\b(t[eé]l[eé]phone|t[eé]l\.?|portable|mobile)\b\s*[:.]?/ig, " ")
       .replace(/\s+/g, " ").trim();
 
+    if (isFalseEntry) namePart = "";
     if (namePart && !/^[-–:;,.]+$/.test(namePart)) {
       current = { name: namePart, phone: "", email: "" };
       people.push(current);
